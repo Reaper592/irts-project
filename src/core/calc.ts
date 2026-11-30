@@ -1,11 +1,16 @@
 import type {
   BusinessDoc,
   Client,
+  CostCategory,
   DocLine,
   DocStatus,
+  EventBooking,
+  EventCostLine,
   Expense,
   Product,
+  Project,
   Scene,
+  Staff,
 } from './types';
 import { round2, sum, today } from './utils';
 import { billableUnits, itemSize, objectDef, productIdForRef } from '../modules/studio/library';
@@ -437,3 +442,209 @@ export function sceneToLines(scene: Scene, products: Product[]): DocLine[] {
     return line;
   });
 }
+
+
+/* ------------------------------------------- budget d'un evenement */
+
+/** Nombre de journees facturees entre deux dates incluses. */
+export function daysBetween(start: string, end: string): number {
+  if (!start || !end) return 1;
+  const from = new Date(start).getTime();
+  const to = new Date(end).getTime();
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return 1;
+  return Math.max(1, Math.round((to - from) / 86400000) + 1);
+}
+
+/** Cout d'un engagement : (cout journalier x personnes x jours) + frais. */
+export function bookingCost(booking: EventBooking, staff: Staff[]): number {
+  const member = booking.staffId ? staff.find((entry) => entry.id === booking.staffId) : undefined;
+  // Pour un interne sans cout saisi, on retombe sur son cout journalier charge.
+  const daily = booking.dailyCost || member?.dailyCost || 0;
+  const people = Math.max(1, booking.headcount);
+  return round2(daily * people * daysBetween(booking.start, booking.end) + booking.expenses);
+}
+
+/** Montant refacture au client pour un engagement. */
+export function bookingRevenue(booking: EventBooking, staff: Staff[]): number {
+  const member = booking.staffId ? staff.find((entry) => entry.id === booking.staffId) : undefined;
+  const daily = booking.dailyRate || member?.dailyRate || 0;
+  const people = Math.max(1, booking.headcount);
+  return round2(daily * people * daysBetween(booking.start, booking.end));
+}
+
+export interface CostBucket {
+  category: CostCategory;
+  label: string;
+  cost: number;
+  revenue: number;
+  detail: string;
+}
+
+export interface EventCosting {
+  buckets: CostBucket[];
+  /** Cout de revient total HT. */
+  cost: number;
+  /** Produit attendu HT : documents emis, ou budget si rien n'est encore chiffre. */
+  revenue: number;
+  /** Part du produit deja facturee. */
+  invoiced: number;
+  /** Montant net des devis emis. */
+  quoted: number;
+  /** D'ou vient le produit retenu, pour le dire a l'ecran. */
+  revenueSource: 'facture' | 'devis' | 'budget';
+  margin: number;
+  marginRate: number;
+  /** Prix de vente HT qui atteindrait le taux de marge vise. */
+  target: (rate: number) => number;
+  /** Nombre d'intervenants engages, toutes lignes confondues. */
+  headcount: number;
+  /** Engagements dont le contrat n'est pas signe. */
+  unsigned: number;
+}
+
+/**
+ * Budget complet d'un evenement.
+ *
+ * Le calcul agrege ce qui est deja saisi ailleurs — materiel des documents
+ * rattaches, intervenants engages, frais imputes — et y ajoute les postes
+ * saisis a la main. Rien n'est compte deux fois : le materiel vient des
+ * lignes de document, jamais des postes libres, et les intervenants internes
+ * ne sont pris que par leurs engagements, pas par les affectations du
+ * planning, qui ne portent pas de cachet.
+ */
+export function eventCosting(
+  project: Project,
+  docs: BusinessDoc[],
+  products: Product[],
+  bookings: EventBooking[],
+  costLines: EventCostLine[],
+  expenses: Expense[],
+  staff: Staff[],
+): EventCosting {
+  const mine = docs.filter((doc) => doc.projectId === project.id && doc.status !== 'annule');
+  const engaged = mine.filter((doc) => doc.kind !== 'devis');
+  const quotes = mine.filter((doc) => doc.kind === 'devis');
+
+  // Produit attendu. Ce qui est facture fait foi : ce sont les chiffres reels.
+  // Tant que rien ne l'est, on retient le plus eleve du devis emis et du budget
+  // vise — un evenement en preparation n'est jamais entierement chiffre, et
+  // s'en tenir au premier devis ferait apparaitre a perte une date qui ne l'est
+  // pas, simplement parce que le reste n'est pas encore passe au devis.
+  const invoiced = sum(engaged, (doc) => docTotals(doc, products).netHT);
+  const quoted = sum(quotes, (doc) => docTotals(doc, products).netHT);
+  const revenue = invoiced || Math.max(quoted, project.budget);
+  const revenueSource: 'facture' | 'devis' | 'budget' = invoiced
+    ? 'facture'
+    : quoted >= project.budget && quoted > 0
+      ? 'devis'
+      : 'budget';
+
+  // Materiel : cout de revient des lignes des documents rattaches.
+  const byId = new Map(products.map((product) => [product.id, product]));
+  const source = engaged.length ? engaged : quotes;
+  const materialCost = sum(source, (doc) =>
+    sum(doc.lines, (line) => {
+      const product = line.productId ? byId.get(line.productId) ?? null : null;
+      return lineCost(line, product, lineTotals(line, product));
+    }),
+  );
+
+  const internes = bookings.filter((entry) => entry.kind === 'interne' && entry.contractStatus !== 'annule');
+  const externes = bookings.filter((entry) => entry.kind === 'prestataire' && entry.contractStatus !== 'annule');
+
+  const buckets: CostBucket[] = [
+    {
+      category: 'materiel',
+      label: 'Matériel et prestation technique',
+      cost: round2(materialCost),
+      revenue: round2(sum(source, (doc) => docTotals(doc, products).netHT)),
+      detail: `${source.length} document(s) rattaché(s)`,
+    },
+    {
+      category: 'personnel',
+      label: 'Équipe interne',
+      cost: round2(sum(internes, (entry) => bookingCost(entry, staff))),
+      revenue: round2(sum(internes, (entry) => bookingRevenue(entry, staff))),
+      detail: `${internes.length} engagement(s)`,
+    },
+    {
+      category: 'prestataire',
+      label: 'Prestataires extérieurs',
+      cost: round2(sum(externes, (entry) => bookingCost(entry, staff))),
+      revenue: round2(sum(externes, (entry) => bookingRevenue(entry, staff))),
+      detail: `${externes.length} engagement(s)`,
+    },
+  ];
+
+  // Postes saisis a la main, regroupes par nature. Ceux dont la nature existe
+  // deja — du materiel, de l'equipe, un prestataire — rejoignent le poste
+  // correspondant plutot que d'ouvrir une seconde ligne du meme nom.
+  const manual = new Map<CostCategory, { cost: number; revenue: number; count: number }>();
+  for (const line of costLines) {
+    const found = manual.get(line.category) ?? { cost: 0, revenue: 0, count: 0 };
+    found.cost += line.qty * line.unitCost;
+    found.revenue += line.qty * line.unitPrice;
+    found.count += 1;
+    manual.set(line.category, found);
+  }
+  for (const [category, totals] of manual) {
+    const existing = buckets.find((bucket) => bucket.category === category);
+    if (existing) {
+      existing.cost = round2(existing.cost + totals.cost);
+      existing.revenue = round2(existing.revenue + totals.revenue);
+      existing.detail = `${existing.detail} · ${totals.count} poste(s) saisi(s)`;
+      continue;
+    }
+    buckets.push({
+      category,
+      label: COST_LABEL[category],
+      cost: round2(totals.cost),
+      revenue: round2(totals.revenue),
+      detail: `${totals.count} poste(s) saisi(s)`,
+    });
+  }
+
+  // Frais deja imputes a l'evenement dans le journal des charges.
+  const imputed = expenses.filter((expense) => expense.projectId === project.id);
+  if (imputed.length) {
+    buckets.push({
+      category: 'divers',
+      label: 'Charges imputées',
+      cost: round2(sum(imputed, (expense) => expense.amountHT)),
+      revenue: 0,
+      detail: `${imputed.length} écriture(s) comptable(s)`,
+    });
+  }
+
+  const cost = round2(sum(buckets, (bucket) => bucket.cost));
+  const margin = round2(revenue - cost);
+
+  return {
+    buckets: buckets.filter((bucket) => bucket.cost || bucket.revenue),
+    cost,
+    revenue: round2(revenue),
+    invoiced: round2(invoiced),
+    quoted: round2(quoted),
+    revenueSource,
+    margin,
+    marginRate: revenue ? margin / revenue : 0,
+    // Prix qui atteindrait le taux vise : cout / (1 - taux).
+    target: (rate: number) => (rate >= 1 ? cost : round2(cost / (1 - rate))),
+    headcount: sum(
+      bookings.filter((entry) => entry.contractStatus !== 'annule'),
+      (entry) => Math.max(1, entry.headcount),
+    ),
+    unsigned: bookings.filter((entry) => entry.contractStatus === 'a-etablir' || entry.contractStatus === 'envoye').length,
+  };
+}
+
+export const COST_LABEL: Record<CostCategory, string> = {
+  materiel: 'Matériel',
+  personnel: 'Équipe interne',
+  prestataire: 'Prestataires extérieurs',
+  transport: 'Transport et carburant',
+  logistique: 'Logistique et intendance',
+  droits: 'Droits et redevances',
+  assurance: 'Assurances',
+  divers: 'Divers',
+};

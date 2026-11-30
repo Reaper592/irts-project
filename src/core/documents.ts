@@ -1,6 +1,6 @@
-import type { BusinessDoc, Client, Company, LandingPage, Product } from './types';
-import { docTotals, lineTotals } from './calc';
-import { esc, formatDate, money, num, rentalDays } from './utils';
+import type { BusinessDoc, Client, Company, EventBooking, LandingPage, Product, Project, Staff } from './types';
+import { bookingCost, bookingRevenue, daysBetween, docTotals, lineTotals } from './calc';
+import { esc, formatDate, money, num, rentalDays, today } from './utils';
 
 const KIND_TITLE: Record<BusinessDoc['kind'], string> = {
   devis: 'DEVIS',
@@ -236,6 +236,180 @@ export function renderDocumentHTML(
 </div>
 </body></html>`;
 }
+
+/**
+ * Contrat d'engagement d'un intervenant sur un evenement.
+ *
+ * Un seul modele pour tous les corps de metier : le DJ, l'agent de securite et
+ * le secouriste signent le meme document, seules changent la mission et la
+ * remuneration. Les mentions suivent ce qu'exige un contrat de prestation —
+ * parties identifiees, objet, lieu, dates et horaires, remuneration et
+ * modalites de reglement, obligations de chacun, assurance, annulation — avec
+ * les deux blocs de signature.
+ */
+export function renderContractHTML(
+  booking: EventBooking,
+  project: Project,
+  company: Company,
+  client: Client | undefined,
+  staff: Staff[],
+): string {
+  const member = booking.staffId ? staff.find((entry) => entry.id === booking.staffId) : undefined;
+  const nom = booking.name || member?.name || '—';
+  const jours = daysBetween(booking.start, booking.end);
+  const personnes = Math.max(1, booking.headcount);
+  const montant = bookingRevenue(booking, staff) || bookingCost(booking, staff);
+  const unitaire = personnes * jours > 0 ? montant / (personnes * jours) : montant;
+
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<title>Contrat ${esc(booking.contractNumber || nom)}</title>
+<style>
+ @page { size: A4; margin: 16mm 15mm; }
+ body { font-family: "Helvetica Neue", Arial, sans-serif; color:#16181d; margin:0; font-size:12px; line-height:1.55; }
+ .sheet { max-width: 185mm; margin: 0 auto; }
+ header { display:flex; align-items:flex-start; gap:14px; border-bottom:3px solid ${company.accent}; padding-bottom:10px; margin-bottom:16px; }
+ .logo { width:42px; height:42px; border-radius:9px; background:${company.accent}; color:#fff; display:grid; place-items:center; font-weight:700; }
+ h1 { font-size:17px; margin:0 0 2px; }
+ .sub { color:#6b7078; font-size:11px; }
+ .no { text-align:right; margin-left:auto; font-size:11px; color:#6b7078; }
+ .no strong { display:block; font-size:14px; color:#16181d; }
+ h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#7b8089; margin:16px 0 5px; }
+ .parties { display:flex; gap:12px; }
+ .party { flex:1; border:1px solid #e3e6ea; border-radius:9px; padding:10px 12px; }
+ .party strong { display:block; margin-bottom:3px; }
+ .party p { margin:1px 0; color:#4a4f57; font-size:11px; }
+ table.rec { border-collapse:collapse; width:100%; margin-top:4px; }
+ table.rec th, table.rec td { border-bottom:1px solid #e6e8eb; padding:5px 6px; text-align:left; font-size:11.5px; }
+ table.rec th { font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:#7b8089; }
+ table.rec td.n { text-align:right; font-variant-numeric: tabular-nums; }
+ tr.total td { border-top:1.5px solid #16181d; border-bottom:0; font-weight:700; padding-top:7px; }
+ ol { padding-left:18px; margin:4px 0; }
+ ol li { margin-bottom:5px; }
+ .sign { display:flex; gap:12px; margin-top:22px; }
+ .sign div { flex:1; border:1px solid #e3e6ea; border-radius:9px; padding:10px 12px; min-height:92px; }
+ .sign span { font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:#7b8089; }
+ .legal { margin-top:16px; padding-top:9px; border-top:1px solid #e6e8eb; color:#7b8089; font-size:9.5px; }
+ .noprint button { position:fixed; top:10px; right:10px; font:inherit; padding:8px 14px; border:0; border-radius:8px; background:${company.accent}; color:#fff; cursor:pointer; }
+ @media print { .noprint { display:none; } }
+</style></head><body>
+<div class="noprint"><button onclick="window.print()">Imprimer / Enregistrer en PDF</button></div>
+<div class="sheet">
+ <header>
+  <div class="logo">${esc(company.mark)}</div>
+  <div><h1>Contrat d’engagement</h1><div class="sub">${esc(project.name)}</div></div>
+  <div class="no">${booking.contractNumber ? `<strong>${esc(booking.contractNumber)}</strong>` : ''}Établi le ${formatDate(today())}</div>
+ </header>
+
+ <h2>Entre les soussignés</h2>
+ <div class="parties">
+  <div class="party">
+   <strong>${esc(company.legalName)}</strong>
+   <p>SAS au capital de ${money(company.capital)}</p>
+   <p>${esc(company.address)} — ${esc(company.zip)} ${esc(company.city)}</p>
+   <p>SIRET ${esc(company.siret)} · ${esc(company.rcs)}</p>
+   <p>TVA ${esc(company.vatNumber)}</p>
+   <p style="margin-top:4px">Ci-après « l’organisateur ».</p>
+  </div>
+  <div class="party">
+   <strong>${esc(nom)}</strong>
+   ${booking.company ? `<p>${esc(booking.company)}</p>` : ''}
+   ${booking.phone ? `<p>${esc(booking.phone)}</p>` : ''}
+   ${booking.email ? `<p>${esc(booking.email)}</p>` : ''}
+   ${member ? `<p>${esc(member.role)}</p>` : ''}
+   <p style="margin-top:4px">Ci-après « l’intervenant ».</p>
+  </div>
+ </div>
+
+ <h2>Article 1 — Objet de la mission</h2>
+ <p>L’intervenant assure la mission de <strong>${esc(booking.label || ROLE_LABEL[booking.role])}</strong>
+ dans le cadre de l’événement « ${esc(project.name)} »${client ? `, organisé pour le compte de ${esc(client.name)}` : ''}.</p>
+
+ <h2>Article 2 — Lieu, dates et horaires</h2>
+ <table class="rec">
+  <tr><th>Lieu</th><td>${esc(project.venue || '—')}${project.address ? ` — ${esc(project.address)}` : ''}</td></tr>
+  <tr><th>Période</th><td>${formatDate(booking.start)} → ${formatDate(booking.end)} (${num(jours)} jour${jours > 1 ? 's' : ''})</td></tr>
+  <tr><th>Convocation</th><td>${booking.callTime ? `${esc(booking.callTime)} sur site` : 'À confirmer'}</td></tr>
+  <tr><th>Effectif engagé</th><td>${num(personnes)} personne${personnes > 1 ? 's' : ''}</td></tr>
+ </table>
+
+ <h2>Article 3 — Rémunération</h2>
+ <table class="rec">
+  <thead><tr><th>Désignation</th><th class="n">Nb</th><th class="n">Jours</th><th class="n">P.U. HT</th><th class="n">Total HT</th></tr></thead>
+  <tbody>
+   <tr>
+    <td>${esc(booking.label || ROLE_LABEL[booking.role])}</td>
+    <td class="n">${num(personnes)}</td>
+    <td class="n">${num(jours)}</td>
+    <td class="n">${money(unitaire)}</td>
+    <td class="n">${money(montant)}</td>
+   </tr>
+   ${booking.expenses ? `<tr><td>Frais forfaitaires (déplacement, repas, hébergement)</td><td class="n">—</td><td class="n">—</td><td class="n">${money(booking.expenses)}</td><td class="n">${money(booking.expenses)}</td></tr>` : ''}
+   <tr class="total"><td colspan="4">Total HT</td><td class="n">${money(montant + booking.expenses)}</td></tr>
+  </tbody>
+ </table>
+ <p>Règlement à ${num(company.paymentTermsDays)} jours à compter de la réception de la facture de l’intervenant,
+ par virement sur le compte qu’il aura communiqué.</p>
+
+ <h2>Article 4 — Obligations de l’intervenant</h2>
+ <ol>
+  <li>Se présenter à l’heure de convocation, en tenue adaptée à la mission, et respecter les consignes du régisseur général.</li>
+  <li>Disposer des qualifications, agréments et autorisations exigés par la mission${booking.role === 'securite' ? ' — notamment la carte professionnelle CNAPS en cours de validité' : ''}.</li>
+  <li>Être à jour de ses obligations sociales et fiscales, et fournir sur demande une attestation de vigilance URSSAF.</li>
+  <li>Justifier d’une assurance responsabilité civile professionnelle couvrant la mission.</li>
+  <li>Respecter les règles de sécurité du site et les horaires d’exploitation autorisés.</li>
+ </ol>
+
+ <h2>Article 5 — Obligations de l’organisateur</h2>
+ <ol>
+  <li>Mettre à disposition les moyens techniques et les accès nécessaires à la mission.</li>
+  <li>Communiquer le planning définitif au plus tard 72 heures avant la date.</li>
+  <li>Régler la rémunération convenue dans le délai prévu à l’article 3.</li>
+ </ol>
+
+ <h2>Article 6 — Annulation</h2>
+ <p>En cas d’annulation par l’organisateur moins de 15 jours avant la date, l’intervenant conserve 50 % de la
+ rémunération ; moins de 72 heures avant, la totalité. En cas d’annulation par l’intervenant, celui-ci s’engage
+ à proposer un remplaçant de qualification équivalente ou, à défaut, à indemniser l’organisateur des frais engagés.
+ Les cas de force majeure sont réservés.</p>
+
+ <h2>Article 7 — Droit applicable</h2>
+ <p>Le présent contrat est soumis au droit français. À défaut d’accord amiable, les tribunaux du ressort
+ du siège social de l’organisateur sont seuls compétents.</p>
+
+ ${booking.notes ? `<h2>Particularités</h2><p>${esc(booking.notes)}</p>` : ''}
+
+ <div class="sign">
+  <div><span>Pour l’organisateur</span><br>${esc(company.legalName)}<br><small>Date, signature et cachet</small></div>
+  <div><span>L’intervenant</span><br>${esc(nom)}<br><small>Date et signature, précédées de « Lu et approuvé »</small></div>
+ </div>
+
+ <div class="legal">
+  ${esc(company.legalName)} — ${esc(company.address)}, ${esc(company.zip)} ${esc(company.city)} —
+  SIRET ${esc(company.siret)} — ${esc(company.rcs)} — Assurance : ${esc(company.insurance)}.
+  ${booking.signedAt ? `<br>Signé le ${formatDate(booking.signedAt)}.` : ''}
+ </div>
+</div>
+</body></html>`;
+}
+
+/** Intitules des corps de metier, partages par le contrat et l'interface. */
+export const ROLE_LABEL: Record<EventBooking['role'], string> = {
+  regie: 'Régie générale',
+  son: 'Son',
+  lumiere: 'Lumière',
+  video: 'Vidéo',
+  structure: 'Structure et levage',
+  dj: 'DJ',
+  artiste: 'Artiste',
+  securite: 'Sécurité',
+  accueil: 'Accueil et billetterie',
+  secouriste: 'Secourisme',
+  bar: 'Bar',
+  cuisine: 'Cuisine',
+  logistique: 'Logistique',
+  nettoyage: 'Nettoyage',
+  autre: 'Autre',
+};
 
 /** Ouvre le document dans un onglet dedie, pret a etre imprime en PDF. */
 export function openPrintable(html: string): boolean {

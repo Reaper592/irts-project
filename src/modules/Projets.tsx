@@ -23,6 +23,7 @@ function emptyProject(entity: EntityId, clientId: string): Project {
     categoryId: null,
     budget: 0,
     manager: '',
+    cancelReason: '',
     checklist: [],
     notes: '',
   };

@@ -8,6 +8,7 @@ import Dashboard from './modules/Dashboard';
 import Prospection from './modules/Prospection';
 import Clients from './modules/Clients';
 import Documents from './modules/Documents';
+import Evenements from './modules/Evenements';
 import Projets from './modules/Projets';
 import Planning from './modules/Planning';
 import Catalogue from './modules/Catalogue';
@@ -37,6 +38,7 @@ const NAV: NavEntry[] = [
   { id: 'devis', label: 'Devis', icon: '▤', group: 'Commerce' },
   { id: 'factures', label: 'Factures', icon: '▦', group: 'Commerce' },
   { id: 'studio', label: 'Studio 3D', icon: '◱', group: 'Production' },
+  { id: 'evenements', label: 'Préparation d’événement', icon: '🗓', group: 'Production' },
   { id: 'projets', label: 'Projets', icon: '▣', group: 'Production' },
   { id: 'planning', label: 'Planning', icon: '▩', group: 'Production' },
   { id: 'catalogue', label: 'Catalogue & parc', icon: '▥', group: 'Production' },
@@ -55,6 +57,7 @@ const TITLES: Record<ViewId, string> = {
   devis: 'Devis',
   factures: 'Factures',
   studio: 'Studio 3D',
+  evenements: 'Préparation d’événement',
   projets: 'Projets',
   planning: 'Planning',
   catalogue: 'Catalogue & parc',
@@ -337,6 +340,7 @@ function Shell() {
                 <Studio />
               </Suspense>
             ) : null}
+            {view === 'evenements' ? <Evenements /> : null}
             {view === 'projets' ? <Projets /> : null}
             {view === 'planning' ? <Planning /> : null}
             {view === 'catalogue' ? <Catalogue /> : null}

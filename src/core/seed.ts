@@ -8,6 +8,8 @@ import type {
   Deal,
   DocLine,
   EntityId,
+  EventBooking,
+  EventCostLine,
   Expense,
   LandingPage,
   MaintenanceTicket,
@@ -1328,6 +1330,7 @@ export const PROJECTS: Project[] = [
     address: 'Clisson (44190)',
     budget: 48500,
     manager: 'Gaël Lauwerier',
+    cancelReason: '',
     checklist: [
       { id: 'ck1', label: 'Plan d’accroche validé par le bureau de contrôle', done: true, owner: 'Sarah Kessler' },
       { id: 'ck2', label: 'Note de calcul levage', done: true, owner: 'Léo Marchetti' },
@@ -1350,6 +1353,7 @@ export const PROJECTS: Project[] = [
     address: 'La Baule (44500)',
     budget: 27400,
     manager: 'Awa Diallo',
+    cancelReason: '',
     checklist: [
       { id: 'ck6', label: 'Repérage technique sur site', done: true, owner: 'Gaël Lauwerier' },
       { id: 'ck7', label: 'Validation du mur LED 6 x 3 m', done: false, owner: 'Victor Amsellem' },
@@ -1370,6 +1374,7 @@ export const PROJECTS: Project[] = [
     address: 'Ploëzal (22260)',
     budget: 3900,
     manager: 'Awa Diallo',
+    cancelReason: '',
     checklist: [
       { id: 'ck9', label: 'Playlist et timing cérémonie', done: true, owner: 'Awa Diallo' },
       { id: 'ck10', label: 'Repérage extérieur / plan B pluie', done: false, owner: 'Tom Aubertin' },
@@ -1389,6 +1394,7 @@ export const PROJECTS: Project[] = [
     address: 'Nantes (44100)',
     budget: 41200,
     manager: 'Clara Nunes',
+    cancelReason: '',
     checklist: [
       { id: 'ck11', label: 'Mesures acoustiques état initial', done: true, owner: 'Clara Nunes' },
       { id: 'ck12', label: 'Maquette 3D validée par l’exploitant', done: true, owner: 'Victor Amsellem' },
@@ -1411,6 +1417,7 @@ export const PROJECTS: Project[] = [
     address: 'Treillières (44119)',
     budget: 96000,
     manager: 'Clara Nunes',
+    cancelReason: '',
     checklist: [
       { id: 'ck16', label: 'Réponse au marché déposée', done: true, owner: 'Clara Nunes' },
       { id: 'ck17', label: 'Audition de la commission', done: false, owner: 'Gaël Lauwerier' },
@@ -1430,6 +1437,7 @@ export const PROJECTS: Project[] = [
     address: 'Nantes (44200)',
     budget: 62000,
     manager: 'Inès Rocher',
+    cancelReason: '',
     checklist: [
       { id: 'ck18', label: 'Contrat cadre signé', done: true, owner: 'Gaël Lauwerier' },
       { id: 'ck19', label: 'Point de facturation mensuel', done: true, owner: 'Awa Diallo' },
@@ -2728,6 +2736,108 @@ export const TASKS: TaskItem[] = [
 
 /* ------------------------------------------------------------ assemblage BDD */
 
+
+/* ------------------------------------------ preparation d'evenement (demo) */
+
+const BOOKINGS: EventBooking[] = [
+  /* Festival Estuaire Sonore — une date qui mobilise tout le monde. */
+  {
+    id: 'bkg_fest_regie', entity: 'msr', projectId: 'prj_festival_estuaire', role: 'regie',
+    label: 'Régie générale', kind: 'interne', staffId: 'stf_gael', name: '', company: '',
+    phone: '', email: '', headcount: 1, start: addDays(NOW, 32), end: addDays(NOW, 39),
+    callTime: '08:00', dailyCost: 0, dailyRate: 0, expenses: 180,
+    contractStatus: 'signe', sentAt: addDays(NOW, -12), signedAt: addDays(NOW, -8),
+    contractNumber: 'MSR-CTR-2026-0041', notes: 'Astreinte nuit du vendredi au samedi.',
+  },
+  {
+    id: 'bkg_fest_son', entity: 'maree-sonore', projectId: 'prj_festival_estuaire', role: 'son',
+    label: 'Son façade', kind: 'interne', staffId: 'stf_tom', name: '', company: '',
+    phone: '', email: '', headcount: 1, start: addDays(NOW, 34), end: addDays(NOW, 38),
+    callTime: '09:00', dailyCost: 0, dailyRate: 0, expenses: 120,
+    contractStatus: 'signe', sentAt: addDays(NOW, -12), signedAt: addDays(NOW, -9),
+    contractNumber: 'MS-CTR-2026-0038', notes: '',
+  },
+  {
+    id: 'bkg_fest_lum', entity: 'maree-sonore', projectId: 'prj_festival_estuaire', role: 'lumiere',
+    label: 'Pupitre lumière', kind: 'interne', staffId: 'stf_sarah', name: '', company: '',
+    phone: '', email: '', headcount: 1, start: addDays(NOW, 33), end: addDays(NOW, 38),
+    callTime: '09:00', dailyCost: 0, dailyRate: 0, expenses: 120,
+    contractStatus: 'signe', sentAt: addDays(NOW, -12), signedAt: addDays(NOW, -9),
+    contractNumber: 'MS-CTR-2026-0039', notes: '',
+  },
+  {
+    id: 'bkg_fest_secu', entity: 'msr', projectId: 'prj_festival_estuaire', role: 'securite',
+    label: 'Agents SSIAP 1 — poste jour et nuit', kind: 'prestataire', staffId: null,
+    name: 'Karim Belkacem', company: 'Atlantique Sécurité Événementielle',
+    phone: '+33 6 71 05 22 14', email: 'contact@atlantique-secu.fr', headcount: 6,
+    start: addDays(NOW, 35), end: addDays(NOW, 38), callTime: '14:00',
+    dailyCost: 245, dailyRate: 320, expenses: 0,
+    contractStatus: 'envoye', sentAt: addDays(NOW, -5), signedAt: null,
+    contractNumber: 'MSR-CTR-2026-0044', notes: 'Attestation CNAPS reçue. Relancer la signature.',
+  },
+  {
+    id: 'bkg_fest_dj', entity: 'maree-sonore', projectId: 'prj_festival_estuaire', role: 'dj',
+    label: 'DJ set de clôture — 23 h → 02 h', kind: 'prestataire', staffId: null,
+    name: 'Lena Marchetti', company: 'Lena M. (auto-entrepreneur)',
+    phone: '+33 6 44 18 90 73', email: 'booking@lenam.fr', headcount: 1,
+    start: addDays(NOW, 37), end: addDays(NOW, 37), callTime: '20:30',
+    dailyCost: 900, dailyRate: 1250, expenses: 260,
+    contractStatus: 'signe', sentAt: addDays(NOW, -20), signedAt: addDays(NOW, -14),
+    contractNumber: 'MS-CTR-2026-0035', notes: 'Rider : 2 CDJ-3000 + DJM-A9, catering végétarien.',
+  },
+  {
+    id: 'bkg_fest_secours', entity: 'msr', projectId: 'prj_festival_estuaire', role: 'secouriste',
+    label: 'Poste de secours — 2 équipiers', kind: 'prestataire', staffId: null,
+    name: 'Protection Civile 44', company: 'Protection Civile de Loire-Atlantique',
+    phone: '+33 2 40 75 11 02', email: 'operations@protection-civile-44.fr', headcount: 2,
+    start: addDays(NOW, 36), end: addDays(NOW, 38), callTime: '15:00',
+    dailyCost: 190, dailyRate: 190, expenses: 0,
+    contractStatus: 'a-etablir', sentAt: null, signedAt: null,
+    contractNumber: '', notes: 'Convention associative, refacturée à l’euro.',
+  },
+  {
+    id: 'bkg_fest_accueil', entity: 'msr', projectId: 'prj_festival_estuaire', role: 'accueil',
+    label: 'Accueil public et billetterie', kind: 'prestataire', staffId: null,
+    name: 'Jade Nkolo', company: 'Côte & Jardins Événements',
+    phone: '+33 6 12 77 41 08', email: 'jade@cote-jardins.fr', headcount: 4,
+    start: addDays(NOW, 36), end: addDays(NOW, 38), callTime: '16:00',
+    dailyCost: 135, dailyRate: 180, expenses: 0,
+    contractStatus: 'envoye', sentAt: addDays(NOW, -3), signedAt: null,
+    contractNumber: 'MSR-CTR-2026-0045', notes: '',
+  },
+
+  /* Mariage Durand-Nowak — une petite date, deux intervenants. */
+  {
+    id: 'bkg_mariage_tech', entity: 'maree-sonore', projectId: 'prj_mariage_durand', role: 'son',
+    label: 'Technicien référent', kind: 'interne', staffId: 'stf_tom', name: '', company: '',
+    phone: '', email: '', headcount: 1, start: addDays(NOW, 19), end: addDays(NOW, 20),
+    callTime: '14:00', dailyCost: 0, dailyRate: 0, expenses: 60,
+    contractStatus: 'signe', sentAt: addDays(NOW, -30), signedAt: addDays(NOW, -27),
+    contractNumber: 'MS-CTR-2026-0031', notes: '',
+  },
+  {
+    id: 'bkg_mariage_dj', entity: 'maree-sonore', projectId: 'prj_mariage_durand', role: 'dj',
+    label: 'DJ soirée — 21 h → 04 h', kind: 'prestataire', staffId: null,
+    name: 'Mathis Guillou', company: 'MG Animation',
+    phone: '+33 6 88 32 55 19', email: 'mathis@mg-animation.fr', headcount: 1,
+    start: addDays(NOW, 20), end: addDays(NOW, 20), callTime: '19:00',
+    dailyCost: 620, dailyRate: 850, expenses: 0,
+    contractStatus: 'envoye', sentAt: addDays(NOW, -2), signedAt: null,
+    contractNumber: 'MS-CTR-2026-0046', notes: 'Relance prévue sous 48 h.',
+  },
+];
+
+const COST_LINES: EventCostLine[] = [
+  { id: 'cl_fest_sacem', entity: 'msr', projectId: 'prj_festival_estuaire', label: 'SACEM — redevance spectacle vivant', category: 'droits', qty: 1, unitCost: 640, unitPrice: 640, notes: 'Déclaration à faire 15 jours avant.' },
+  { id: 'cl_fest_assur', entity: 'msr', projectId: 'prj_festival_estuaire', label: 'Assurance annulation et RC organisateur', category: 'assurance', qty: 1, unitCost: 480, unitPrice: 0, notes: '' },
+  { id: 'cl_fest_camion', entity: 'msr', projectId: 'prj_festival_estuaire', label: 'Carburant et péages — 2 porteurs 20 m³', category: 'transport', qty: 2, unitCost: 310, unitPrice: 380, notes: 'Nantes → Champ de Foire, aller-retour.' },
+  { id: 'cl_fest_repas', entity: 'msr', projectId: 'prj_festival_estuaire', label: 'Catering équipe et intervenants', category: 'logistique', qty: 46, unitCost: 17, unitPrice: 0, notes: '46 repas sur 4 jours.' },
+  { id: 'cl_fest_hotel', entity: 'msr', projectId: 'prj_festival_estuaire', label: 'Hébergement — 5 chambres x 3 nuits', category: 'logistique', qty: 15, unitCost: 82, unitPrice: 0, notes: '' },
+  { id: 'cl_fest_nacelle', entity: 'msr', projectId: 'prj_festival_estuaire', label: 'Location nacelle 12 m avec opérateur', category: 'materiel', qty: 2, unitCost: 290, unitPrice: 420, notes: 'Accroche et démontage.' },
+  { id: 'cl_mariage_transport', entity: 'maree-sonore', projectId: 'prj_mariage_durand', label: 'Déplacement aller-retour', category: 'transport', qty: 1, unitCost: 95, unitPrice: 140, notes: '' },
+  { id: 'cl_mariage_sacem', entity: 'maree-sonore', projectId: 'prj_mariage_durand', label: 'SACEM — soirée privée avec DJ', category: 'droits', qty: 1, unitCost: 118, unitPrice: 118, notes: '' },
+];
+
 export function createSeedDatabase(): Database {
   const docs = [...HERO_DOCS, ...historicalDocs()];
 
@@ -2763,6 +2873,8 @@ export function createSeedDatabase(): Database {
     packs: PACKS,
     docs,
     projects: PROJECTS,
+    bookings: BOOKINGS,
+    costLines: COST_LINES,
     staff: STAFF,
     assignments: [
       { id: 'asg_1', entity: 'msr', projectId: 'prj_festival_estuaire', staffId: 'stf_ines', start: addDays(NOW, 32), end: addDays(NOW, 39), role: 'Chef de parc' },

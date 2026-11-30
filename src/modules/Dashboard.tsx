@@ -501,9 +501,10 @@ export default function Dashboard() {
 
           <Card
             title="Prochains événements"
+            subtitle="Préparation, engagements et contrats"
             actions={
-              <button type="button" className="btn btn-sm" onClick={() => go('projets')}>
-                Projets
+              <button type="button" className="btn btn-sm" onClick={() => go('evenements')}>
+                Préparer
               </button>
             }
           >
@@ -526,7 +527,7 @@ export default function Dashboard() {
                       width: '100%',
                       textAlign: 'left',
                     }}
-                    onClick={() => go('projets', project.id)}
+                    onClick={() => go('evenements', project.id)}
                   >
                     <EntityChip entity={project.entity} />
                     <div style={{ minWidth: 0, flex: 1 }}>
@@ -537,6 +538,21 @@ export default function Dashboard() {
                         {formatDate(project.start)} · {project.venue}
                       </div>
                     </div>
+                    {/* Le cockpit signale ce qui bloque le depart : un contrat non
+                        signe la veille d'une date, c'est un intervenant qui peut
+                        ne pas venir. */}
+                    {(() => {
+                      const attente = db.bookings.filter(
+                        (entry) =>
+                          entry.projectId === project.id &&
+                          (entry.contractStatus === 'a-etablir' || entry.contractStatus === 'envoye'),
+                      ).length;
+                      return attente ? (
+                        <Badge tone="warning" icon="◐">
+                          {attente} contrat(s)
+                        </Badge>
+                      ) : null;
+                    })()}
                     <span className="small tnum muted">{money0(project.budget)}</span>
                   </button>
                 ))}

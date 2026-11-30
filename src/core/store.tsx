@@ -74,7 +74,11 @@ export function migrate(db: Partial<Database>): Database {
   merged.projects = (merged.projects ?? []).map((project) => ({
     ...project,
     categoryId: project.categoryId ?? null,
+    cancelReason: project.cancelReason ?? '',
   }));
+  // Collections de preparation d'evenement, apparues apres la mise en service.
+  merged.bookings = merged.bookings ?? [];
+  merged.costLines = merged.costLines ?? [];
   merged.scenes = (merged.scenes ?? []).map(normalizeScene);
   return merged;
 }

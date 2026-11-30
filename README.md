@@ -19,6 +19,7 @@ en mesurer la rentabilité.
 | **Clients** | Fiches multi-contacts, conditions négociées (délai, remise, encours autorisé), historique documentaire, chiffre d'affaires et encours par client, export CSV. |
 | **Devis** | Éditeur complet : lignes catalogue, packs, import d'une scène 3D, dégressivité de location, remises ligne et globale, acompte, TVA multi-taux, contrôle de disponibilité en temps réel, rentabilité prévisionnelle, signature, conversion en facture, PDF imprimable. |
 | **Factures & avoirs** | Facturation, règlements partiels, statuts recalculés (partiel, payé, en retard), pénalités de retard au taux légal et indemnité de recouvrement, avoirs, relances planifiées, export comptable CSV. |
+| **Préparation d'événement** | Créer, annuler et supprimer une date ; engager les intervenants de chaque corps de métier — régie, son, lumière, DJ, sécurité, accueil, secours, bar, logistique — avec leur cachet, leur effectif et leur heure de convocation ; établir, envoyer et suivre les contrats ; plan de charge jour par jour et feuille de route imprimable ; calculateur de coût de revient poste par poste et simulateur de prix de vente. |
 | **Studio 3D** | Terrain dessiné point par point, surfaces libres, sélection multiple, répétition en réseau, décamètre, calques par famille. Construction de l'environnement du client en temps réel — salle, plein air, chapiteau, club — implantation du matériel du catalogue, faisceaux volumétriques dans le brouillard, jauge instanciée, cadrages types, export PNG, fiche d'implantation client et génération du devis correspondant. |
 | **Projets** | Chaque événement avec sa check-list de préparation, son équipe, ses documents, ses frais imputés et sa marge réelle. |
 | **Planning** | Calendrier mensuel des exploitations, chronologie des projets, disponibilité du parc sur une période avec taux de charge par référence. |
@@ -142,6 +143,38 @@ tunnel HTTPS.
   totaux et TVA multi-taux, statut effectif d'un document, pénalités de retard,
   disponibilité et taux d'occupation du parc, coût de revient par nature de
   ligne, agrégats financiers mensuels.
+
+## Préparer un événement
+
+Un événement **est** un projet : même fiche, même client, mêmes documents. Il n'y
+a pas deux listes à tenir. Le module Projets suit l'avancement et la rentabilité
+d'une affaire ; celui-ci prépare la date elle-même, en trois onglets.
+
+**Préparation.** Check-list de dix jalons proposée à la création — du devis validé
+au débriefing —, compte à rebours J−*n*, documents rattachés, notes de site.
+Annuler une date demande un motif et le conserve : la fiche, ses engagements et
+son historique restent intacts, et l'on peut solder les contrats d'un geste.
+Supprimer efface l'événement et ses engagements, jamais les devis ni les factures.
+
+**Intervenants et contrats.** Chaque engagement porte son corps de métier, sa
+mission telle qu'elle figurera au contrat, son effectif, ses dates, son heure de
+convocation, son cachet et son montant refacturé. Un intervenant interne reprend
+par défaut le coût chargé et le tarif de sa fiche d'équipe ; un prestataire
+extérieur porte ses propres coordonnées. Le contrat d'engagement s'édite en un
+clic — parties identifiées, objet, lieu et horaires, rémunération, obligations de
+chacun, annulation, droit applicable, deux blocs de signature — et son suivi va de
+« à établir » à « signé ». Le **plan de charge** répond jour par jour à la seule
+question qui compte la veille d'un montage : qui est sur site, et à quelle heure.
+La **feuille de route** imprimable est ce qu'on diffuse à l'équipe.
+
+**Budget.** Le coût de revient se calcule poste par poste. Le matériel vient du
+coût de revient des lignes des documents rattachés, l'équipe et les prestataires
+de leurs engagements, les charges du journal comptable ; tout le reste — SACEM,
+assurance, carburant, péages, repas, hébergement, nacelle — se saisit à la main
+sans jamais doublonner. Le produit attendu suit ce qui est réel : les factures
+d'abord, sinon le plus élevé du devis émis et du budget visé, parce qu'un
+événement en préparation n'est jamais entièrement chiffré. Un simulateur donne le
+prix de vente qui tiendrait le taux de marge visé, et le point mort.
 
 ## Le Studio en pratique
 

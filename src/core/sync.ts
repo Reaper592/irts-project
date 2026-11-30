@@ -35,6 +35,8 @@ const COLLECTIONS = [
   'packs',
   'docs',
   'projects',
+  'bookings',
+  'costLines',
   'staff',
   'assignments',
   'expenses',

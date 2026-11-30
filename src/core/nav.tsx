@@ -6,6 +6,7 @@ export type ViewId =
   | 'clients'
   | 'devis'
   | 'factures'
+  | 'evenements'
   | 'projets'
   | 'planning'
   | 'catalogue'

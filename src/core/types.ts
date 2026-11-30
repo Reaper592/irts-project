@@ -334,6 +334,8 @@ export interface Project {
   budget: number;
   manager: string;
   checklist: ChecklistItem[];
+  /** Motif d'annulation, renseigne au passage au statut « annule ». */
+  cancelReason: string;
   notes: string;
 }
 
@@ -353,6 +355,114 @@ export interface Staff {
   email: string;
   phone: string;
   active: boolean;
+}
+
+/* ------------------------------------------------- preparation d'evenement */
+
+/**
+ * Corps de metier d'un intervenant sur un evenement.
+ *
+ * La liste couvre ce qu'on engage reellement autour d'une date : la technique,
+ * l'artistique, l'accueil, la securite et la restauration. Elle est fermee a
+ * dessein — c'est elle qui pilote les regroupements du plan de charge et les
+ * modeles de contrat — mais chaque intervenant porte en plus un intitule libre.
+ */
+export type EventRole =
+  | 'regie'
+  | 'son'
+  | 'lumiere'
+  | 'video'
+  | 'structure'
+  | 'dj'
+  | 'artiste'
+  | 'securite'
+  | 'accueil'
+  | 'secouriste'
+  | 'bar'
+  | 'cuisine'
+  | 'logistique'
+  | 'nettoyage'
+  | 'autre';
+
+/** Interne (salarie ou intermittent de la maison) ou prestataire exterieur. */
+export type BookingKind = 'interne' | 'prestataire';
+
+/** Avancement du contrat d'engagement. */
+export type ContractStatus = 'a-etablir' | 'envoye' | 'signe' | 'annule';
+
+/**
+ * Engagement d'une personne ou d'une societe sur un evenement.
+ *
+ * Volontairement distinct d'`Assignment`, qui ne sert qu'a poser un salarie
+ * sur un creneau : ici on suit aussi un cachet, une heure de convocation, un
+ * contrat et ses dates d'envoi et de signature — ce qu'il faut pour engager un
+ * DJ ou une societe de securite.
+ */
+export interface EventBooking {
+  id: string;
+  entity: EntityId;
+  projectId: string;
+  role: EventRole;
+  /** Intitule affiche, libre : « DJ set 23 h — 2 h », « Agent SSIAP 1 ». */
+  label: string;
+  kind: BookingKind;
+  /** Membre de l'equipe engage, pour un intervenant interne. */
+  staffId: string | null;
+  /** Nom de la personne ou de la societe, pour un prestataire. */
+  name: string;
+  company: string;
+  phone: string;
+  email: string;
+  /** Nombre de personnes engagees sous cette ligne (une equipe de 4 agents). */
+  headcount: number;
+  start: string;
+  end: string;
+  /** Heure de convocation sur site, au format HH:MM. */
+  callTime: string;
+  /** Cout pour l'entreprise, par personne et par jour, HT. */
+  dailyCost: number;
+  /** Montant refacture au client, par personne et par jour, HT. */
+  dailyRate: number;
+  /** Frais forfaitaires : deplacement, hebergement, repas, HT. */
+  expenses: number;
+  contractStatus: ContractStatus;
+  sentAt: string | null;
+  signedAt: string | null;
+  /** Numero de contrat, attribue a l'edition. */
+  contractNumber: string;
+  notes: string;
+}
+
+/** Nature d'un poste de cout dans le budget d'un evenement. */
+export type CostCategory =
+  | 'materiel'
+  | 'personnel'
+  | 'prestataire'
+  | 'transport'
+  | 'logistique'
+  | 'droits'
+  | 'assurance'
+  | 'divers';
+
+/**
+ * Poste de cout saisi a la main dans le budget d'un evenement.
+ *
+ * Le calculateur reprend seul le materiel, les intervenants et les frais
+ * deja enregistres ; ces lignes couvrent tout le reste — SACEM, assurance
+ * annulation, carburant, peages, repas, hebergement, location de nacelle.
+ */
+export interface EventCostLine {
+  id: string;
+  entity: EntityId;
+  projectId: string;
+  label: string;
+  category: CostCategory;
+  qty: number;
+  /** Cout unitaire HT pour l'entreprise. */
+  unitCost: number;
+  /** Montant unitaire HT refacture ; 0 = poste non refacture. */
+  unitPrice: number;
+  notes: string;
 }
 
 export interface Assignment {
@@ -548,6 +658,8 @@ export interface Database {
   packs: Pack[];
   docs: BusinessDoc[];
   projects: Project[];
+  bookings: EventBooking[];
+  costLines: EventCostLine[];
   staff: Staff[];
   assignments: Assignment[];
   expenses: Expense[];
