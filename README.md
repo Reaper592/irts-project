@@ -13,7 +13,7 @@ en mesurer la rentabilité.
 
 | Module | Ce qu'il fait |
 |---|---|
-| **Pilotage** | Chiffre d'affaires glissant contre objectif, marge brute, encours, pipeline pondéré, taux de transformation, occupation du parc, alertes de sur-réservation, échéances et tâches du jour. |
+| **Pilotage** | Chiffre d'affaires glissant contre objectif, marge brute, encours, pipeline pondéré, taux de transformation, **préparation des dates à venir avec les contrats restant à signer**, occupation du parc, alertes de sur-réservation, échéances et tâches du jour. |
 | **Prospection** | Pipeline en kanban glissé-déposé sur sept étapes, historique d'activité par affaire, entonnoir de conversion, origine des affaires, motifs de perte, création de devis en un clic. |
 | **Site de prospection** | Constructeur de pages d'atterrissage (accroche, services, chiffres, témoignages, FAQ), aperçu en direct, export d'un fichier HTML autonome dont le formulaire poste au serveur IRTS : la demande entre au pipeline comme affaire « nouveau » et apparaît sur les postes connectés sans rechargement. |
 | **Clients** | Fiches multi-contacts, conditions négociées (délai, remise, encours autorisé), historique documentaire, chiffre d'affaires et encours par client, export CSV. |

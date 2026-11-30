@@ -122,6 +122,23 @@ export default function Dashboard() {
       .sort((a, b) => a.start.localeCompare(b.start))
       .slice(0, 5);
 
+    // Preparation d'evenement : ce qui bloque le depart d'une date a venir.
+    const prepare = upcoming.map((project) => {
+      const bookings = db.bookings.filter((entry) => entry.projectId === project.id && entry.contractStatus !== 'annule');
+      return {
+        project,
+        jours: Math.round((new Date(project.start).getTime() - new Date(now).getTime()) / 86400000),
+        effectif: sum(bookings, (entry) => Math.max(1, entry.headcount)),
+        aSigner: bookings.filter((entry) => entry.contractStatus !== 'signe').length,
+      };
+    });
+    const prepTotaux = {
+      dates: prepare.length,
+      effectif: sum(prepare, (entry) => entry.effectif),
+      aSigner: sum(prepare, (entry) => entry.aSigner),
+      urgent: prepare.filter((entry) => entry.aSigner > 0 && entry.jours <= 14).length,
+    };
+
     const tasks = visible(db.tasks)
       .filter((task) => !task.done)
       .sort((a, b) => a.due.localeCompare(b.due))
@@ -171,6 +188,8 @@ export default function Dashboard() {
       topClients,
       topCategories,
       upcoming,
+      prepare,
+      prepTotaux,
       tasks,
       conflicts,
       target,
@@ -282,6 +301,98 @@ export default function Dashboard() {
             deltaLabel={`${data.pendingQuotes.length} devis en attente`}
           />
         </div>
+
+        {/* Preparation d'evenement : place haute et visible dans le cockpit, parce
+            qu'un contrat non signe a quinze jours d'une date est le genre de chose
+            qu'on doit voir sans aller la chercher. */}
+        <Card
+          title="Préparation d’événement"
+          subtitle={
+            data.prepTotaux.dates
+              ? `${data.prepTotaux.dates} date(s) à venir · ${data.prepTotaux.effectif} intervenant(s) engagé(s)`
+              : 'Aucune date à venir'
+          }
+          actions={
+            <>
+              {data.prepTotaux.aSigner ? (
+                <Badge tone={data.prepTotaux.urgent ? 'critical' : 'warning'} icon="◐">
+                  {data.prepTotaux.aSigner} contrat(s) à signer
+                </Badge>
+              ) : data.prepTotaux.dates ? (
+                <Badge tone="good" icon="✔">
+                  Contrats complets
+                </Badge>
+              ) : null}
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => go('evenements')}>
+                Ouvrir la préparation
+              </button>
+            </>
+          }
+        >
+          {data.prepare.length ? (
+            <div className="table-wrap">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Événement</th>
+                    <th>Lieu</th>
+                    <th className="num">Équipe</th>
+                    <th>Contrats</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.prepare.map((entry) => (
+                    <tr key={entry.project.id} className="clickable" onClick={() => go('evenements', entry.project.id)}>
+                      <td className="small">
+                        {formatDate(entry.project.start)}
+                        <div className="dim">
+                          {entry.jours <= 0 ? 'en cours' : `J−${entry.jours}`}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="row" style={{ gap: 7 }}>
+                          <EntityChip entity={entry.project.entity} />
+                          <span className="truncate" style={{ fontSize: 12.5 }}>
+                            {entry.project.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="small muted truncate">{entry.project.venue || '—'}</td>
+                      <td className="num tnum">{entry.effectif || '—'}</td>
+                      <td>
+                        {entry.aSigner ? (
+                          <Badge tone={entry.jours <= 14 ? 'critical' : 'warning'} icon="◐">
+                            {entry.aSigner} à signer
+                          </Badge>
+                        ) : entry.effectif ? (
+                          <Badge tone="good" icon="✔">
+                            Complets
+                          </Badge>
+                        ) : (
+                          <Badge tone="warning" icon="○">
+                            Aucun engagement
+                          </Badge>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyState
+              mark="🗓"
+              title="Aucune date à préparer"
+              hint="Créez un événement : préparation, intervenants, contrats et coût de revient au même endroit."
+              action={
+                <button type="button" className="btn btn-primary" onClick={() => go('evenements')}>
+                  + Nouvel événement
+                </button>
+              }
+            />
+          )}
+        </Card>
 
         <div className="grid g-2-1">
           <Card
